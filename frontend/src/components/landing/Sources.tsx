@@ -2,7 +2,7 @@ type Source = { code: string; name: string; status: 'active' | 'preparada' };
 
 const SOURCES: Source[] = [
   { code: 'BOE', name: 'Boletín Oficial del Estado', status: 'active' },
-  { code: 'DOG', name: 'Diario Oficial de Galicia', status: 'active' },
+  { code: 'DOG', name: 'Diario Oficial de Galicia', status: 'preparada' },
   { code: 'BOCM', name: 'Madrid', status: 'preparada' },
   { code: 'DOGC', name: 'Cataluña', status: 'preparada' },
   { code: 'DOGV', name: 'Comunitat Valenciana', status: 'preparada' },
@@ -19,7 +19,7 @@ export function Sources() {
           Fuentes oficiales
         </h2>
         <p className="mt-3 text-base text-slate-600">
-          Empezamos con BOE y Galicia. Vamos sumando boletines autonómicos por
+          Empezamos con el BOE. Vamos sumando boletines autonómicos por
           comunidad para cubrir todo el territorio.
         </p>
       </header>
