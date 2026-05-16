@@ -3,8 +3,10 @@ import type {
   AuthResponse,
   CreateAlertPayload,
   ItemDetail,
+  ItemSummary,
   ListFilters,
   ListResponse,
+  PublicItemPreview,
   User,
 } from './types';
 
@@ -107,6 +109,14 @@ export const api = {
 
   getItem: (id: number) =>
     request<{ item: ItemDetail }>(`/api/items/${id}`, { auth: true }),
+
+  // Público: para la landing y exploración pre-login.
+  listHighlights: (limit = 6) =>
+    request<{ items: ItemSummary[] }>(`/api/public/highlights?limit=${limit}`),
+
+  // Preview público de un item (sin body)
+  getItemPreview: (id: number) =>
+    request<{ item: PublicItemPreview }>(`/api/public/items/${id}`),
 
   listAlerts: () => request<{ alerts: Alert[] }>('/api/alerts', { auth: true }),
 

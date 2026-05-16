@@ -4,11 +4,13 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Filters } from '@/components/Filters';
 import { ItemCard } from '@/components/ItemCard';
+import { LoginGate } from '@/components/LoginGate';
 import { ApiError, api } from '@/lib/api';
 import { useAuth } from '@/lib/auth-context';
-import type { ItemType, ListFilters, ListResponse } from '@/lib/types';
+import type { ItemSummary, ItemType, ListFilters, ListResponse } from '@/lib/types';
 
 const PAGE_SIZE = 20;
+const PUBLIC_LIMIT = 12;
 
 function parseFilters(params: URLSearchParams): ListFilters {
   const type = params.get('type');
@@ -25,25 +27,23 @@ function parseFilters(params: URLSearchParams): ListFilters {
   };
 }
 
-export default function HomePage() {
+export default function OpportunitiesContent() {
   const router = useRouter();
   const params = useSearchParams();
   const { user, loading: authLoading, refresh } = useAuth();
+
+  // Estado para usuario logueado (lista completa con filtros)
   const [data, setData] = useState<ListResponse | null>(null);
+  // Estado para usuario público (solo highlights)
+  const [publicItems, setPublicItems] = useState<ItemSummary[] | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  // Redirect a login si no hay sesión
-  useEffect(() => {
-    if (!authLoading && !user) router.replace('/login');
-  }, [user, authLoading, router]);
 
   const filters = parseFilters(params);
   const filtersKey = params.toString();
   const userId = user?.id;
 
-  // Disparar listado al cambiar usuario (login/logout) o filtros. NO dependemos del
-  // objeto `user` completo porque `refresh()` lo sustituye y crearía un bucle.
+  // Carga privada con filtros: solo si hay sesión
   useEffect(() => {
     if (!userId) return;
     let cancelled = false;
@@ -54,7 +54,6 @@ export default function HomePage() {
       .then((result) => {
         if (cancelled) return;
         setData(result);
-        // Solo refresca la cuota si la query la pudo haber consumido (había filtros)
         if (filtersKey) refresh();
       })
       .catch((err) => {
@@ -76,30 +75,108 @@ export default function HomePage() {
     return () => {
       cancelled = true;
     };
-    // refresh y filters son estables / derivables de filtersKey
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId, filtersKey]);
+
+  // Carga pública: sin sesión, mostrar highlights
+  useEffect(() => {
+    if (authLoading || userId) return;
+    let cancelled = false;
+    setLoading(true);
+    api
+      .listHighlights(PUBLIC_LIMIT)
+      .then((r) => {
+        if (!cancelled) setPublicItems(r.items);
+      })
+      .catch(() => {
+        if (!cancelled) setError('No hemos podido cargar oportunidades ahora mismo.');
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [authLoading, userId]);
 
   const goToOffset = (newOffset: number) => {
     const next = new URLSearchParams(params.toString());
     if (newOffset <= 0) next.delete('offset');
     else next.set('offset', String(newOffset));
     const qs = next.toString();
-    router.replace(qs ? `/?${qs}` : '/');
+    router.replace(qs ? `/opportunities?${qs}` : '/opportunities');
   };
 
-  if (authLoading || !user) {
-    return <p className="text-slate-500">Cargando…</p>;
+  if (authLoading) {
+    return <p className="mx-auto max-w-6xl px-4 py-8 text-slate-500">Cargando…</p>;
   }
 
+  // === Vista pública ===
+  if (!user) {
+    return (
+      <div className="mx-auto max-w-6xl px-4 py-10 sm:py-14">
+        <header className="mb-8">
+          <h1 className="text-3xl font-semibold tracking-tight text-slate-900 sm:text-4xl">
+            Oportunidades
+          </h1>
+          <p className="mt-3 max-w-2xl text-base text-slate-600">
+            Una muestra de las publicaciones más recientes en BOE y boletines
+            oficiales. Crea una cuenta gratuita para acceder a filtros, búsqueda
+            avanzada y alertas.
+          </p>
+        </header>
+
+        {error && (
+          <p className="mb-6 rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800">
+            {error}
+          </p>
+        )}
+
+        {loading && !publicItems && (
+          <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, i) => (
+              <li
+                key={i}
+                className="h-44 animate-pulse rounded-2xl border border-slate-200 bg-white"
+              />
+            ))}
+          </ul>
+        )}
+
+        {publicItems && publicItems.length > 0 && (
+          <>
+            <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {publicItems.map((it) => (
+                <li key={it.id}>
+                  <ItemCard item={it} />
+                </li>
+              ))}
+            </ul>
+
+            <div className="mt-10">
+              <LoginGate
+                title="¿Quieres ver más y filtrar por tu zona?"
+                description="Con una cuenta gratuita accedes a la lista completa, filtros por comunidad, búsqueda y alertas guardadas."
+                nextHref="/opportunities"
+              />
+            </div>
+          </>
+        )}
+      </div>
+    );
+  }
+
+  // === Vista autenticada (lista completa con filtros) ===
   return (
-    <div>
-      <h1 className="mb-4 text-xl font-semibold">Oportunidades</h1>
+    <div className="mx-auto max-w-6xl px-4 py-8">
+      <h1 className="mb-6 text-2xl font-semibold tracking-tight text-slate-900">
+        Oportunidades
+      </h1>
 
       <Filters />
 
       {error && (
-        <p className="mb-4 rounded border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+        <p className="mb-4 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
           {error}
         </p>
       )}
@@ -107,7 +184,7 @@ export default function HomePage() {
       {loading && <p className="text-sm text-slate-500">Cargando resultados…</p>}
 
       {!loading && data && data.items.length === 0 && (
-        <p className="rounded border border-slate-200 bg-white p-6 text-center text-slate-500">
+        <p className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-slate-500">
           Sin resultados para estos filtros.
         </p>
       )}
@@ -126,7 +203,7 @@ export default function HomePage() {
             <button
               onClick={() => goToOffset(Math.max(0, (filters.offset ?? 0) - PAGE_SIZE))}
               disabled={(filters.offset ?? 0) === 0}
-              className="rounded border border-slate-300 bg-white px-3 py-1.5 disabled:opacity-50"
+              className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 disabled:opacity-50"
             >
               ← Anterior
             </button>
@@ -137,7 +214,7 @@ export default function HomePage() {
             <button
               onClick={() => goToOffset((filters.offset ?? 0) + PAGE_SIZE)}
               disabled={!data.has_more}
-              className="rounded border border-slate-300 bg-white px-3 py-1.5 disabled:opacity-50"
+              className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 disabled:opacity-50"
             >
               Siguiente →
             </button>

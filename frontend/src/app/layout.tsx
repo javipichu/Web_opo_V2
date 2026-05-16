@@ -4,8 +4,9 @@ import { Providers } from './providers';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Radar Público',
-  description: 'Oportunidades públicas en España: oposiciones, subvenciones, licitaciones.',
+  title: 'RadarPúblico — Oportunidades públicas en España',
+  description:
+    'RadarPúblico detecta, clasifica y resume oportunidades publicadas en BOE y boletines autonómicos: oposiciones, subvenciones, licitaciones y vigilancia de convocatorias.',
 };
 
 export default function RootLayout({
@@ -13,10 +14,10 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="es" className="h-full antialiased">
-      <body className="min-h-full bg-slate-50 text-slate-900">
+      <body className="min-h-full bg-white text-slate-900">
         <Providers>
           <Header />
-          <main className="mx-auto max-w-6xl px-4 py-6">{children}</main>
+          <main>{children}</main>
         </Providers>
       </body>
     </html>

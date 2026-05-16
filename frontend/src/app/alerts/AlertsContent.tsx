@@ -16,7 +16,7 @@ export default function AlertsContent() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!authLoading && !user) router.replace('/login');
+    if (!authLoading && !user) router.replace('/login?next=%2Falerts');
   }, [user, authLoading, router]);
 
   const fetchAlerts = useCallback(async () => {
@@ -48,7 +48,7 @@ export default function AlertsContent() {
   };
 
   if (authLoading || !user) {
-    return <p className="text-slate-500">Cargando…</p>;
+    return <p className="mx-auto max-w-6xl px-4 py-8 text-slate-500">Cargando…</p>;
   }
 
   const totalNew = alerts?.reduce((sum, a) => sum + a.new_count, 0) ?? 0;
@@ -56,9 +56,9 @@ export default function AlertsContent() {
   const remaining = limit === Infinity ? null : Math.max(0, limit - (alerts?.length ?? 0));
 
   return (
-    <div>
+    <div className="mx-auto max-w-6xl px-4 py-8">
       <header className="mb-6">
-        <h1 className="text-xl font-semibold">Mis alertas</h1>
+        <h1 className="text-2xl font-semibold tracking-tight text-slate-900">Mis alertas</h1>
         <p className="mt-1 text-sm text-slate-600">
           {totalNew > 0
             ? `${totalNew} oportunidad${totalNew === 1 ? '' : 'es'} nueva${totalNew === 1 ? '' : 's'} desde tu última visita.`

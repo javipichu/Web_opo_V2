@@ -52,7 +52,7 @@ export function Filters() {
       else next.delete(key);
       next.delete('offset'); // cualquier cambio de filtros vuelve a página 1
       const qs = next.toString();
-      router.replace(qs ? `/?${qs}` : '/');
+      router.replace(qs ? `/opportunities?${qs}` : '/opportunities');
     },
     [params, router],
   );
@@ -65,7 +65,7 @@ export function Filters() {
     return () => clearTimeout(t);
   }, [searchInput, params, updateParam]);
 
-  const clearAll = () => router.replace('/');
+  const clearAll = () => router.replace('/opportunities');
 
   const hasAny =
     !!params.get('search') ||
@@ -74,20 +74,20 @@ export function Filters() {
     params.get('is_actionable') === 'false';
 
   return (
-    <div className="mb-6 space-y-3 rounded border border-slate-200 bg-white p-4">
+    <div className="mb-6 space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-sm">
       <input
         type="text"
         placeholder="Buscar: palabras clave (ej: enfermero madrid)"
         value={searchInput}
         onChange={(e) => setSearchInput(e.target.value)}
-        className="w-full rounded border border-slate-300 px-3 py-2 text-sm focus:border-slate-900 focus:outline-none"
+        className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-100"
       />
 
       <div className="flex flex-wrap items-center gap-3 text-sm">
         <select
           value={params.get('type') ?? ''}
           onChange={(e) => updateParam('type', e.target.value || null)}
-          className="rounded border border-slate-300 bg-white px-2 py-1.5"
+          className="rounded-xl border border-slate-300 bg-white px-2 py-1.5"
         >
           <option value="">Todos los tipos</option>
           {TYPES.map((t) => (
@@ -100,7 +100,7 @@ export function Filters() {
         <select
           value={params.get('region') ?? ''}
           onChange={(e) => updateParam('region', e.target.value || null)}
-          className="rounded border border-slate-300 bg-white px-2 py-1.5"
+          className="rounded-xl border border-slate-300 bg-white px-2 py-1.5"
         >
           <option value="">Todas las regiones</option>
           {REGIONS.map((r) => (

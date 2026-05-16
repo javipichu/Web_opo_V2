@@ -37,6 +37,25 @@ export interface ItemDetail extends Omit<ItemSummary, 'url_html'> {
   updated_at: string;
 }
 
+// Preview público: subconjunto del detail, sin body ni metadata sensible.
+export interface PublicItemPreview {
+  id: number;
+  type: ItemType;
+  stage: ItemStage | null;
+  title: string;
+  summary: string | null;
+  province: string | null;
+  region: string | null;
+  level: string | null;
+  published_at: string | null;
+  source: string | null;
+  metadata: {
+    source: string | null;
+    url_html: string | null;
+    departamento: string | null;
+  } | null;
+}
+
 export interface ListResponse {
   items: ItemSummary[];
   has_more: boolean;

@@ -11,6 +11,7 @@ import { alertsRouter } from './modules/alerts/routes.js';
 import { authRouter } from './modules/auth/routes.js';
 import { healthRouter } from './modules/health/routes.js';
 import { itemsRouter } from './modules/items/routes.js';
+import { publicRouter } from './modules/public/routes.js';
 import { startCronIfEnabled, stopCron } from './cron/index.js';
 
 const app = express();
@@ -27,6 +28,7 @@ app.use(requestLogger);
 app.use('/', healthRouter);
 app.use('/auth', authRouter);
 app.use('/api', apiLimiter);
+app.use('/api/public', publicRouter);
 app.use('/api/items', itemsRouter);
 app.use('/api/alerts', alertsRouter);
 
