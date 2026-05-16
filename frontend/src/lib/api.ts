@@ -1,4 +1,6 @@
 import type {
+  AdminUser,
+  AdminUserPatch,
   Alert,
   AuthResponse,
   CreateAlertPayload,
@@ -133,6 +135,23 @@ export const api = {
   markAlertSeen: (id: number) =>
     request<{ alert: Alert }>(`/api/alerts/${id}/seen`, {
       method: 'PATCH',
+      auth: true,
+    }),
+
+  // Admin
+  adminListUsers: () =>
+    request<{ users: AdminUser[] }>('/api/admin/users', { auth: true }),
+
+  adminPatchUser: (id: number, payload: AdminUserPatch) =>
+    request<{ user: AdminUser }>(`/api/admin/users/${id}`, {
+      method: 'PATCH',
+      auth: true,
+      body: JSON.stringify(payload),
+    }),
+
+  adminDeleteUser: (id: number) =>
+    request<null>(`/api/admin/users/${id}`, {
+      method: 'DELETE',
       auth: true,
     }),
 };

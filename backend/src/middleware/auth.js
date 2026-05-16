@@ -22,3 +22,12 @@ export function requireAuth(req, _res, next) {
     next(new HttpError(401, 'Token inválido o expirado'));
   }
 }
+
+// Encadenar SIEMPRE después de requireAuth.
+export function requireAdmin(req, _res, next) {
+  if (!req.user) return next(new HttpError(401, 'No autenticado'));
+  if (req.user.role !== 'admin') {
+    return next(new HttpError(403, 'Requiere permisos de administrador'));
+  }
+  next();
+}

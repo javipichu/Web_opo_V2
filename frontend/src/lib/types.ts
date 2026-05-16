@@ -66,7 +66,7 @@ export interface ListResponse {
 export interface User {
   id: number;
   email: string;
-  role: string;
+  role: 'user' | 'admin';
   plan: 'free' | 'premium';
   quotaUsed: number;
   quotaResetAt: string;
@@ -108,4 +108,22 @@ export interface Alert {
 export interface CreateAlertPayload {
   name: string;
   filters: AlertFilters;
+}
+
+// Admin
+export interface AdminUser {
+  id: number;
+  email: string;
+  role: 'user' | 'admin';
+  plan: 'free' | 'premium';
+  quota_used: number;
+  quota_reset_at: string;
+  created_at: string;
+  alerts_count: number;
+}
+
+export interface AdminUserPatch {
+  role?: 'user' | 'admin';
+  plan?: 'free' | 'premium';
+  quota_used?: number;
 }

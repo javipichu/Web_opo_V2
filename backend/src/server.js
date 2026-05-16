@@ -7,6 +7,7 @@ import { logger } from './lib/logger.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { apiLimiter } from './middleware/rateLimit.js';
 import { requestLogger } from './middleware/requestLogger.js';
+import { adminRouter } from './modules/admin/routes.js';
 import { alertsRouter } from './modules/alerts/routes.js';
 import { authRouter } from './modules/auth/routes.js';
 import { healthRouter } from './modules/health/routes.js';
@@ -31,6 +32,7 @@ app.use('/api', apiLimiter);
 app.use('/api/public', publicRouter);
 app.use('/api/items', itemsRouter);
 app.use('/api/alerts', alertsRouter);
+app.use('/api/admin', adminRouter);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

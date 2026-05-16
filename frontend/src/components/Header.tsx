@@ -96,7 +96,7 @@ function PrivateNav({
   user,
   onLogout,
 }: {
-  user: { email: string; plan: 'free' | 'premium'; quotaUsed: number };
+  user: { email: string; role: 'user' | 'admin'; plan: 'free' | 'premium'; quotaUsed: number };
   onLogout: () => void;
 }) {
   return (
@@ -122,6 +122,17 @@ function PrivateNav({
           pro
         </span>
       </Link>
+      {user.role === 'admin' && (
+        <Link
+          href="/admin"
+          className="hidden items-center gap-1.5 rounded-md px-3 py-1.5 text-slate-600 hover:text-slate-900 sm:inline-flex"
+        >
+          Admin
+          <span className="rounded bg-violet-100 px-1.5 py-0.5 text-[10px] font-semibold uppercase text-violet-700">
+            admin
+          </span>
+        </Link>
+      )}
       <span
         className="hidden rounded-md bg-slate-100 px-2 py-1 text-xs font-medium text-slate-700 md:inline"
         title={`Plan ${user.plan}`}

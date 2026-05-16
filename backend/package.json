@@ -13,6 +13,7 @@
     "scrape": "node src/cli/scrape.js",
     "transform": "node src/cli/transform.js",
     "backfill": "node src/cli/backfill.js",
+    "grant-admin": "node src/cli/grant-admin.js",
     "test": "node --test \"test/**/*.test.js\"",
     "lint": "eslint .",
     "format": "prettier --write ."
