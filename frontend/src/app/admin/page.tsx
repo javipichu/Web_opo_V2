@@ -14,6 +14,11 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actingId, setActingId] = useState<number | null>(null);
+  const [tempCredential, setTempCredential] = useState<{
+    email: string;
+    temp_password: string;
+  } | null>(null);
+  const [copied, setCopied] = useState(false);
 
   // Sin sesión: a /login. Logueado pero no admin: bloqueado en pantalla.
   useEffect(() => {
@@ -48,6 +53,37 @@ export default function AdminPage() {
       setError(err instanceof ApiError ? err.message : 'Error de red');
     } finally {
       setActingId(null);
+    }
+  };
+
+  const resetPassword = async (target: AdminUser) => {
+    if (
+      !confirm(
+        `¿Restablecer la contraseña de ${target.email}?\n\n` +
+          `Se generará una contraseña temporal. El usuario tendrá que cambiarla en su próximo login.`,
+      )
+    )
+      return;
+    setActingId(target.id);
+    setError(null);
+    setCopied(false);
+    try {
+      const r = await api.adminResetPassword(target.id);
+      setTempCredential(r);
+    } catch (err) {
+      setError(err instanceof ApiError ? err.message : 'Error de red');
+    } finally {
+      setActingId(null);
+    }
+  };
+
+  const copyTempPassword = async () => {
+    if (!tempCredential) return;
+    try {
+      await navigator.clipboard.writeText(tempCredential.temp_password);
+      setCopied(true);
+    } catch {
+      setError('No se pudo copiar al portapapeles. Cópiala a mano.');
     }
   };
 
@@ -215,6 +251,18 @@ export default function AdminPage() {
                           {u.role === 'user' ? '→ Admin' : '→ User'}
                         </button>
                         <button
+                          onClick={() => resetPassword(u)}
+                          disabled={busy || isMe}
+                          className="rounded-lg border border-amber-200 bg-white px-2 py-1 text-xs text-amber-700 hover:border-amber-400 disabled:opacity-40"
+                          title={
+                            isMe
+                              ? 'Cambia tu propia contraseña desde el menú normal'
+                              : 'Generar contraseña temporal'
+                          }
+                        >
+                          Reset pwd
+                        </button>
+                        <button
                           onClick={() => remove(u)}
                           disabled={busy || isMe}
                           className="rounded-lg border border-red-200 bg-white px-2 py-1 text-xs text-red-700 hover:border-red-400 disabled:opacity-40"
@@ -229,6 +277,46 @@ export default function AdminPage() {
               })}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {tempCredential && (
+        <div className="fixed inset-0 z-20 flex items-center justify-center bg-slate-900/40 px-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <div className="mb-2 inline-flex items-center gap-2 rounded-full bg-amber-50 px-2 py-1 text-xs font-medium text-amber-800">
+              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+              Solo se muestra una vez
+            </div>
+            <h2 className="text-lg font-semibold text-slate-900">Contraseña temporal generada</h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Comunícasela a <strong>{tempCredential.email}</strong> por un canal privado. La
+              usará una sola vez y se le obligará a crear una nueva.
+            </p>
+
+            <div className="mt-4 flex items-center gap-2">
+              <code className="flex-1 rounded-xl bg-slate-100 px-3 py-2 text-base tracking-wider text-slate-900">
+                {tempCredential.temp_password}
+              </code>
+              <button
+                onClick={copyTempPassword}
+                className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm font-medium text-slate-700 hover:border-slate-400"
+              >
+                {copied ? 'Copiado' : 'Copiar'}
+              </button>
+            </div>
+
+            <div className="mt-6 flex justify-end gap-2">
+              <button
+                onClick={() => {
+                  setTempCredential(null);
+                  setCopied(false);
+                }}
+                className="rounded-xl bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800"
+              >
+                Cerrar
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

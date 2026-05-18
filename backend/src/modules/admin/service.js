@@ -1,4 +1,6 @@
+import { generateTemporaryPassword, hashPassword } from '../../lib/password.js';
 import { HttpError } from '../../middleware/error.js';
+import { updateUserPassword } from '../users/queries.js';
 import {
   countAdmins,
   deleteUserById,
@@ -41,6 +43,21 @@ export function updateUser(actingUserId, targetId, payload) {
   }
 
   return shapeUser(patchUser(targetId, payload));
+}
+
+// Genera contraseña temporal, la hashea y la guarda. Marca al usuario para que
+// deba cambiarla en el siguiente uso. Devuelve la temp en plano UNA VEZ al admin.
+export async function resetPassword(actingUserId, targetId) {
+  if (targetId === actingUserId) {
+    throw new HttpError(409, 'Para tu propia cuenta usa cambiar contraseña');
+  }
+  const target = findUserById(targetId);
+  if (!target) throw new HttpError(404, 'Usuario no encontrado');
+
+  const tempPassword = generateTemporaryPassword();
+  const hash = await hashPassword(tempPassword);
+  updateUserPassword(target.id, hash, 1);
+  return { email: target.email, temp_password: tempPassword };
 }
 
 export function removeUser(actingUserId, targetId) {

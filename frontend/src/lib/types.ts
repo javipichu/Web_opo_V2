@@ -70,6 +70,7 @@ export interface User {
   plan: 'free' | 'premium';
   quotaUsed: number;
   quotaResetAt: string;
+  mustChangePassword: boolean;
   createdAt: string;
 }
 

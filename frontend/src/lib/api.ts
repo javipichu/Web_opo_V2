@@ -104,6 +104,16 @@ export const api = {
 
   me: () => request<{ user: User }>('/auth/me', { auth: true }),
 
+  changePassword: (newPassword: string, currentPassword?: string) =>
+    request<{ ok: true }>('/auth/change-password', {
+      method: 'POST',
+      auth: true,
+      body: JSON.stringify({
+        new_password: newPassword,
+        ...(currentPassword ? { current_password: currentPassword } : {}),
+      }),
+    }),
+
   listItems: (filters: ListFilters) => {
     const qs = buildQueryString(filters);
     return request<ListResponse>(`/api/items${qs}`, { auth: true });
@@ -154,6 +164,12 @@ export const api = {
       method: 'DELETE',
       auth: true,
     }),
+
+  adminResetPassword: (id: number) =>
+    request<{ email: string; temp_password: string }>(
+      `/api/admin/users/${id}/reset-password`,
+      { method: 'POST', auth: true },
+    ),
 };
 
 function buildQueryString(filters: ListFilters): string {

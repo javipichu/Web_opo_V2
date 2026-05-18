@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { authLimiter } from '../../middleware/rateLimit.js';
 import { requireAuth } from '../../middleware/auth.js';
-import { loginSchema, registerSchema } from './validation.js';
+import { changePasswordSchema, loginSchema, registerSchema } from './validation.js';
 import * as authService from './service.js';
 
 export const authRouter = Router();
@@ -34,4 +34,17 @@ authRouter.get('/me', requireAuth, (req, res) => {
 // Mantenemos el endpoint por consistencia API y como hook para una futura blacklist.
 authRouter.post('/logout', requireAuth, (_req, res) => {
   res.json({ ok: true });
+});
+
+// Cambio de contraseña: voluntario (con `current_password`) o forzado tras
+// reset por admin (solo `new_password`). Rate-limited como /auth/login para
+// dificultar ataques de fuerza bruta contra la contraseña actual.
+authRouter.post('/change-password', authLimiter, requireAuth, async (req, res, next) => {
+  try {
+    const data = changePasswordSchema.parse(req.body);
+    await authService.changePassword(req.user.id, data);
+    res.json({ ok: true });
+  } catch (err) {
+    next(err);
+  }
 });

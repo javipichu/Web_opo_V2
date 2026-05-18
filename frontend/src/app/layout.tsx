@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { Header } from '@/components/Header';
+import { PasswordChangeGuard } from '@/components/PasswordChangeGuard';
 import { Providers } from './providers';
 import './globals.css';
 
@@ -16,6 +17,7 @@ export default function RootLayout({
     <html lang="es" className="h-full antialiased">
       <body className="min-h-full bg-white text-slate-900">
         <Providers>
+          <PasswordChangeGuard />
           <Header />
           <main>{children}</main>
         </Providers>

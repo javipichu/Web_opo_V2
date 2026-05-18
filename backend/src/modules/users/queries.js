@@ -10,12 +10,25 @@ const stmts = {
     VALUES (@email, @password_hash, @role, @plan, 0, @quota_reset_at)
   `),
   findByEmail: db.prepare(`
-    SELECT id, email, password_hash, role, plan, quota_used, quota_reset_at, created_at
+    SELECT id, email, password_hash, role, plan, quota_used, quota_reset_at,
+           must_change_password, created_at
     FROM users WHERE email = ?
   `),
   findById: db.prepare(`
-    SELECT id, email, role, plan, quota_used, quota_reset_at, created_at
+    SELECT id, email, role, plan, quota_used, quota_reset_at,
+           must_change_password, created_at
     FROM users WHERE id = ?
+  `),
+  // Variante con hash para flujos sensibles (change-password con current).
+  findByIdWithHash: db.prepare(`
+    SELECT id, email, password_hash, role, plan, quota_used, quota_reset_at,
+           must_change_password, created_at
+    FROM users WHERE id = ?
+  `),
+  updatePassword: db.prepare(`
+    UPDATE users
+       SET password_hash = ?, must_change_password = ?
+     WHERE id = ?
   `),
   resetQuota: db.prepare(`
     UPDATE users SET quota_used = 0, quota_reset_at = ? WHERE id = ?
@@ -38,6 +51,11 @@ export function createUser({ email, passwordHash, role = 'user', plan = 'free' }
 
 export const findUserByEmail = (email) => stmts.findByEmail.get(email);
 export const findUserById = (id) => stmts.findById.get(id);
+export const findUserByIdWithHash = (id) => stmts.findByIdWithHash.get(id);
+
+export function updateUserPassword(id, newHash, mustChange = 0) {
+  stmts.updatePassword.run(newHash, mustChange ? 1 : 0, id);
+}
 
 // Reset perezoso: si la ventana caducó, resetea contador y devuelve la nueva fecha.
 // Devuelve el usuario actualizado (o el mismo si no tocaba reset).
@@ -63,6 +81,7 @@ export function sanitizeUser(user) {
     plan: safe.plan,
     quotaUsed: safe.quota_used,
     quotaResetAt: safe.quota_reset_at,
+    mustChangePassword: !!safe.must_change_password,
     createdAt: safe.created_at,
   };
 }

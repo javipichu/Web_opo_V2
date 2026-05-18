@@ -36,3 +36,14 @@ adminRouter.delete('/users/:id', (req, res, next) => {
     next(err);
   }
 });
+
+adminRouter.post('/users/:id/reset-password', async (req, res, next) => {
+  try {
+    const { id } = idParamSchema.parse(req.params);
+    const result = await adminService.resetPassword(req.user.id, id);
+    // result.temp_password viaja en plano una sola vez. NUNCA loggear.
+    res.json(result);
+  } catch (err) {
+    next(err);
+  }
+});
