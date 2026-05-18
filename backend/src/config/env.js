@@ -18,6 +18,13 @@ const schema = z.object({
     .transform((v) => v === 'true'),
   // Expresión cron estándar. Default: 08:00 diario.
   CRON_SCHEDULE: z.string().default('0 8 * * *'),
+  // Activar cuando el backend está detrás de un proxy/tunnel (Cloudflare Tunnel,
+  // Nginx, etc.). Hace que express-rate-limit y los logs vean la IP real del
+  // cliente. NUNCA poner a true en local — permitiría spoofing de X-Forwarded-For.
+  TRUST_PROXY: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
 });
 
 const parsed = schema.safeParse(process.env);

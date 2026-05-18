@@ -18,8 +18,10 @@ import { startCronIfEnabled, stopCron } from './cron/index.js';
 const app = express();
 
 app.disable('x-powered-by');
-// `trust proxy` se activará cuando despleguemos detrás de un reverse proxy.
-// En local NO debe estar a true: deja express-rate-limit con la IP real del socket.
+// `trust proxy` se activa solo cuando estamos detrás de un proxy/tunnel real
+// (Cloudflare Tunnel, Nginx). Sin proxy NO debe estar a true: cualquier cliente
+// puede falsificar X-Forwarded-For y eludir el rate-limit.
+if (env.TRUST_PROXY) app.set('trust proxy', 1);
 app.use(helmet());
 app.use(compression());
 app.use(cors({ origin: env.CORS_ORIGIN }));
