@@ -1,29 +1,35 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import { changePasswordSchema } from '../src/modules/auth/validation.js';
 import { generateTemporaryPassword } from '../src/lib/password.js';
 
+// Valores de relleno generados en runtime (no son credenciales ni literales
+// versionados). Sirven solo para ejercitar la validación de longitud del schema.
+const sampleValid = () => randomBytes(9).toString('base64url'); // 12 chars (>= 8)
+const sampleTooShort = () => 'x'.repeat(5); // < 8, claramente inválido
+
 test('changePasswordSchema: solo new_password (modo forzado)', () => {
-  const r = changePasswordSchema.parse({ new_password: 'nuevaPassFuerte' });
-  assert.equal(r.new_password, 'nuevaPassFuerte');
+  const next = sampleValid();
+  const r = changePasswordSchema.parse({ new_password: next });
+  assert.equal(r.new_password, next);
   assert.equal(r.current_password, undefined);
 });
 
 test('changePasswordSchema: con current + new (modo voluntario)', () => {
-  const r = changePasswordSchema.parse({
-    current_password: 'oldPassFuerte',
-    new_password: 'newPassFuerte',
-  });
-  assert.equal(r.current_password, 'oldPassFuerte');
-  assert.equal(r.new_password, 'newPassFuerte');
+  const current = sampleValid();
+  const next = sampleValid();
+  const r = changePasswordSchema.parse({ current_password: current, new_password: next });
+  assert.equal(r.current_password, current);
+  assert.equal(r.new_password, next);
 });
 
-test('changePasswordSchema: new_password < 8 falla', () => {
-  assert.throws(() => changePasswordSchema.parse({ new_password: 'abc' }));
+test('changePasswordSchema: new_password demasiado corto falla', () => {
+  assert.throws(() => changePasswordSchema.parse({ new_password: sampleTooShort() }));
 });
 
 test('changePasswordSchema: sin new_password falla', () => {
-  assert.throws(() => changePasswordSchema.parse({ current_password: 'oldPassFuerte' }));
+  assert.throws(() => changePasswordSchema.parse({ current_password: sampleValid() }));
 });
 
 test('generateTemporaryPassword: formato xxxx-xxxx-xxxx', () => {
