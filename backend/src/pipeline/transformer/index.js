@@ -12,10 +12,81 @@ function truncate(s, n) {
   return s.slice(0, n - 1).trimEnd() + '…';
 }
 
+// Patrones de párrafos triviales que aparecen como primer <p> en documentos BOE:
+//  - Numerales romanos / arábigos solos: "I", "II.", "1", "1."
+//  - Títulos de sección comunes: "Antecedentes", "Antecedentes de hecho", "Hechos",
+//    "Fundamentos de derecho", "Considerando", "Vistos", "Resuelvo", "Bases",
+//    "Preámbulo", "Exposición de motivos", "Dispongo", "Acuerdo"
+//  - Ordinales sueltos: "Primero.", "Segunda.", etc.
+//  - Solo fecha: "Agosto 2025", "12 de mayo de 2024"
+//  - Demasiado corto (<30 chars sin contenido sustantivo)
+export function isMeaninglessParagraph(p) {
+  if (!p) return true;
+  const t = p.trim();
+  if (t.length < 30) return true;
+
+  const normalized = t
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .replace(/\.$/, '')
+    .trim();
+
+  if (/^[ivxlcdm]+$/.test(normalized)) return true;
+  if (/^\d+$/.test(normalized)) return true;
+
+  const ORDINALS =
+    /^(primer[oa]|segund[oa]|tercer[oa]|cuart[oa]|quint[oa]|sext[oa]|septim[oa]|octav[oa]|noven[oa]|decim[oa])$/;
+  if (ORDINALS.test(normalized)) return true;
+
+  const SECTION_HEADERS = new Set([
+    'antecedentes',
+    'antecedentes de hecho',
+    'hechos',
+    'fundamentos de derecho',
+    'fundamentos juridicos',
+    'considerando',
+    'vistos',
+    'resuelvo',
+    'resuelve',
+    'acuerdo',
+    'bases',
+    'expone',
+    'exposicion de motivos',
+    'preambulo',
+    'disponen',
+    'dispongo',
+  ]);
+  if (SECTION_HEADERS.has(normalized)) return true;
+
+  const MONTHS = 'enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre';
+  if (new RegExp(`^(${MONTHS})( de)? \\d{4}$`, 'i').test(t.replace(/\.$/, ''))) return true;
+  if (new RegExp(`^\\d{1,2} de (${MONTHS}) de \\d{4}$`, 'i').test(t.replace(/\.$/, ''))) return true;
+
+  return false;
+}
+
 function buildSummary(text) {
   if (!text) return null;
-  const firstParagraph = text.split(/\n\n+/)[0] ?? text;
-  return truncate(firstParagraph.replace(/\s+/g, ' ').trim(), MAX_SUMMARY_CHARS);
+  const paragraphs = text
+    .split(/\n\n+/)
+    .map((p) => p.trim())
+    .filter(Boolean);
+
+  // Busca el primer párrafo sustantivo entre los 8 primeros
+  for (const p of paragraphs.slice(0, 8)) {
+    if (!isMeaninglessParagraph(p)) {
+      return truncate(p.replace(/\s+/g, ' ').trim(), MAX_SUMMARY_CHARS);
+    }
+  }
+
+  // Fallback: si todos los primeros son ruido, el más largo entre los 5 primeros
+  if (paragraphs.length === 0) return null;
+  const longest = paragraphs.slice(0, 5).reduce(
+    (best, p) => (p.length > best.length ? p : best),
+    paragraphs[0],
+  );
+  return truncate(longest.replace(/\s+/g, ' ').trim(), MAX_SUMMARY_CHARS);
 }
 
 function hashContent({ identificador, titulo, texto }) {

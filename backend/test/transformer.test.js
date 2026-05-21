@@ -5,6 +5,7 @@ import {
   classifyStage,
   classifyType,
 } from '../src/pipeline/transformer/classify.js';
+import { isMeaninglessParagraph } from '../src/pipeline/transformer/index.js';
 import { detectLocation } from '../src/pipeline/transformer/location.js';
 import { boeDateToIso, normalizeForMatch } from '../src/pipeline/transformer/normalize.js';
 
@@ -179,4 +180,59 @@ test('detectLocation: sin señales → todo null', () => {
   // Jefatura del Estado matchea Estatal, no null
   assert.equal(region, 'Estatal');
   assert.equal(province, null);
+});
+
+// ===== isMeaninglessParagraph (heurísticas para buildSummary) =====
+
+test('isMeaninglessParagraph: numeral romano "I"', () => {
+  assert.equal(isMeaninglessParagraph('I'), true);
+  assert.equal(isMeaninglessParagraph('II.'), true);
+  assert.equal(isMeaninglessParagraph('III'), true);
+});
+
+test('isMeaninglessParagraph: numeral arábigo solo', () => {
+  assert.equal(isMeaninglessParagraph('1'), true);
+  assert.equal(isMeaninglessParagraph('1.'), true);
+});
+
+test('isMeaninglessParagraph: ordinales ("Primero.", "Segunda.")', () => {
+  assert.equal(isMeaninglessParagraph('Primero.'), true);
+  assert.equal(isMeaninglessParagraph('Segunda'), true);
+});
+
+test('isMeaninglessParagraph: títulos de sección típicos del BOE', () => {
+  assert.equal(isMeaninglessParagraph('Antecedentes'), true);
+  assert.equal(isMeaninglessParagraph('Antecedentes de hecho'), true);
+  assert.equal(isMeaninglessParagraph('Fundamentos de derecho'), true);
+  assert.equal(isMeaninglessParagraph('Resuelvo'), true);
+  assert.equal(isMeaninglessParagraph('Bases'), true);
+});
+
+test('isMeaninglessParagraph: solo fecha', () => {
+  assert.equal(isMeaninglessParagraph('Agosto 2025'), true);
+  assert.equal(isMeaninglessParagraph('Agosto de 2025'), true);
+  assert.equal(isMeaninglessParagraph('12 de mayo de 2024'), true);
+});
+
+test('isMeaninglessParagraph: párrafo sustantivo NO se descarta', () => {
+  assert.equal(
+    isMeaninglessParagraph(
+      'A propuesta del Ministro de Asuntos Exteriores, previa deliberación del Consejo de Ministros.',
+    ),
+    false,
+  );
+  assert.equal(
+    isMeaninglessParagraph(
+      'Se convoca proceso selectivo para cubrir 32 plazas de Auxiliar Administrativo.',
+    ),
+    false,
+  );
+});
+
+test('isMeaninglessParagraph: borde — exactamente 30 chars', () => {
+  // 29 chars sí descarta, 30 no
+  const text29 = 'a'.repeat(29);
+  const text30 = 'a'.repeat(30);
+  assert.equal(isMeaninglessParagraph(text29), true);
+  assert.equal(isMeaninglessParagraph(text30), false);
 });
