@@ -3,7 +3,15 @@ import { z } from 'zod';
 
 config();
 
-const DEFAULT_JWT_SECRET = 'change-me-min-32-chars-long-secret-xxxxxxxx';
+const DEFAULT_JWT_SECRET = 'dev-only-insecure-jwt-secret-change-in-production';
+
+// Valores que NUNCA deben usarse en producción: el default y los placeholders
+// que aparecen en .env.example. Si el JWT_SECRET es uno de estos en prod, abortamos.
+const FORBIDDEN_PROD_SECRETS = new Set([
+  DEFAULT_JWT_SECRET,
+  'change-me-min-32-chars-long-secret-xxxxxxxx',
+  'genera-uno-con-openssl-rand-base64-48-no-uses-este',
+]);
 
 const schema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
@@ -45,12 +53,12 @@ if (!parsed.success) {
 
 export const env = parsed.data;
 
-// Hardening: en producción, el JWT_SECRET no puede quedarse en el default.
+// Hardening: en producción, el JWT_SECRET no puede ser el default ni un placeholder.
 // Si pasa, fallamos en arranque (mejor crashear que servir JWTs adivinables).
-if (env.NODE_ENV === 'production' && env.JWT_SECRET === DEFAULT_JWT_SECRET) {
+if (env.NODE_ENV === 'production' && FORBIDDEN_PROD_SECRETS.has(env.JWT_SECRET)) {
   console.error(
-    'FATAL: JWT_SECRET tiene el valor default en producción. ' +
-      'Define un secreto fuerte en la variable de entorno JWT_SECRET (mínimo 32 chars).',
+    'FATAL: JWT_SECRET es un valor de ejemplo en producción. ' +
+      'Genera uno fuerte (openssl rand -base64 48) y ponlo en la variable JWT_SECRET.',
   );
   process.exit(1);
 }

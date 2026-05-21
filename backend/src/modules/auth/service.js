@@ -1,6 +1,6 @@
 import { HttpError } from '../../middleware/error.js';
 import { signToken } from '../../lib/jwt.js';
-import { hashPassword, verifyPassword } from '../../lib/password.js';
+import { DUMMY_HASH, hashPassword, verifyPassword } from '../../lib/password.js';
 import {
   createUser,
   findUserByEmail,
@@ -23,8 +23,8 @@ export async function register({ email, password }) {
 export async function login({ email, password }) {
   const user = findUserByEmail(email);
   if (!user) {
-    // mismo coste: ejecutamos compare contra un hash dummy para no filtrar timing
-    await verifyPassword(password, '$2b$10$invalidinvalidinvalidinvalidinvalidinvalidinvalidinvalidinvalid');
+    // mismo coste: ejecutamos compare contra un hash señuelo para no filtrar timing
+    await verifyPassword(password, DUMMY_HASH);
     throw new HttpError(401, GENERIC_AUTH_ERROR);
   }
   const ok = await verifyPassword(password, user.password_hash);
