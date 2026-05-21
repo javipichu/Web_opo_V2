@@ -25,6 +25,15 @@ const schema = z.object({
     .union([z.literal('true'), z.literal('false')])
     .default('false')
     .transform((v) => v === 'true'),
+  // Capa IA (futura). Hoy solo existe el contrato y un proveedor mock.
+  // AI_ENABLED queda OFF hasta que implementemos el enrichment real tras desplegar.
+  AI_ENABLED: z
+    .union([z.literal('true'), z.literal('false')])
+    .default('false')
+    .transform((v) => v === 'true'),
+  // Proveedor a usar cuando AI_ENABLED=true. Por ahora solo 'mock'.
+  // En el futuro: 'ollama' | 'openai' | 'anthropic'.
+  AI_PROVIDER: z.string().default('mock'),
 });
 
 const parsed = schema.safeParse(process.env);
